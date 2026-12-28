@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor de Máquinas</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <h1>Monitor de Máquinas</h1>
+  <nav>
+    {% for url, id, nome in [('/','tratamento','Tratamento'),('/analise','analise','Análise'),('/dados','dados','Dados')] %}
+    <a href="{{ url }}" class="{{ 'ativo' if pagina == id }}">{{ nome }}</a>
+    {% endfor %}
+  </nav>
+</header>
+<main>
+{% if erro %}<p class="aviso">{{ erro }}</p>{% endif %}
+
+{% if pagina == 'tratamento' %}
+  <p>Os sensores de quatro máquinas geraram dados com falhas. Prepare a base para a equipe de manutenção decidir onde agir.</p>
+  <section class="cartoes">
+    <div><b>{{ nota }}/100</b>pontos</div>
+    <div><b>{{ bruto }}</b>linhas originais</div>
+    <div><b>{{ atual }}</b>linhas no estágio atual</div>
+  </section>
+  <progress value="{{ nota }}" max="100"></progress>
+  <ol class="linha">
+  {% for e in etapas %}
+    <li class="{{ e.estado }}">
+      <span class="n">{{ e.n }}</span>
+      <div><h2>{{ e.titulo }}</h2><p>{{ e.msg }}</p>
+      {% if e.antes is not none %}<small>Linhas: {{ e.antes }} antes, {{ e.depois }} depois</small>{% endif %}</div>
+      <em>{{ e.estado }}, {{ e.pontos }} pts</em>
+    </li>
+  {% endfor %}
+  </ol>
+  <p><a class="botao" href="/baixar">Baixar CSV do estágio atual</a></p>
+
+{% elif bloqueado %}
+  <p class="aviso">A análise é liberada depois que a etapa 4 (tipos de dados) for concluída.</p>
+
+{% elif pagina == 'analise' %}
+  {% if parcial %}<p class="aviso">Dados parcialmente tratados: os gráficos ainda podem mostrar anomalias. Compare-os a cada etapa.</p>{% endif %}
+  <section class="cartoes">{% for nome, v in kpis %}<div><b>{{ v }}</b>{{ nome }}</div>{% endfor %}</section>
+  {% if not tabelas %}<p>As estatísticas descritivas aparecem após a etapa 9.</p>{% endif %}
+  {% for titulo, t in tabelas %}<section class="painel"><h2>{{ titulo }}</h2><div class="rolar">{{ t|safe }}</div></section>{% endfor %}
+  {% for titulo, pergunta, img in graficos %}
+  <figure class="painel"><h2>{{ titulo }}</h2><figcaption>{{ pergunta }}</figcaption><img src="data:image/png;base64,{{ img }}" alt="{{ titulo }}"></figure>
+  {% endfor %}
+
+{% else %}
+  {% for titulo, t in tabelas %}<section class="painel"><h2>{{ titulo }}</h2><div class="rolar">{{ t|safe }}</div></section>{% endfor %}
+{% endif %}
+</main>
+</body>
+</html>
